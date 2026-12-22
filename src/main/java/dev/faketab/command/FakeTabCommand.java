@@ -325,6 +325,8 @@ public final class FakeTabCommand implements BasicCommand {
                 info(sender, "Mode " + plugin.settings().ai().mode() + ", active backend " + ai.activeBackend());
                 info(sender, "Cloud key " + (plugin.settings().ai().hasKey() ? "configured" : "not set"));
                 info(sender, "Local model: " + ai.local().state() + " (" + ai.local().detail() + ")");
+                info(sender, "Since startup: " + plugin.chat().playerMessages() + " player messages seen, "
+                        + ai.aiLines() + " AI replies, " + ai.builtInLines() + " built-in replies");
             }
             case "mode" -> {
                 var mode = args.length > 2 ? Enums.parse(AiSettings.Mode.class, args[2])

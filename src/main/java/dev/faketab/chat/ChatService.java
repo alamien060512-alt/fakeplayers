@@ -40,6 +40,7 @@ public final class ChatService {
     private final Map<UUID, String> replyTargets = new ConcurrentHashMap<>();
     private final Set<String> typing = ConcurrentHashMap.newKeySet();
     private long lastReplyAt;
+    private int playerMessages;
     private long nextAmbientAt;
     private String lastSpeaker;
 
@@ -80,7 +81,13 @@ public final class ChatService {
                 .matcher(message).find();
     }
 
+    /** Real chat messages that reached the plugin since startup. */
+    public int playerMessages() {
+        return playerMessages;
+    }
+
     public void onRealChat(String speaker, String message) {
+        playerMessages++;
         List<String> context = List.copyOf(history);
         record(speaker + ": " + message);
         Settings s = plugin.settings();

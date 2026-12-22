@@ -7,12 +7,15 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 
 /** Routes each request: cloud API, then embedded model, then the contextual engine. */
 public final class AiService implements AutoCloseable {
     public record Reply(String text, AiSettings.Backend backend) {}
 
+    private final AtomicInteger aiLines = new AtomicInteger();
+    private final AtomicInteger builtInLines = new AtomicInteger();
     private final ExecutorService httpThreads;
     private final HttpClient http;
     private final CloudBackend cloud;
@@ -70,8 +73,25 @@ public final class AiService implements AutoCloseable {
         return AiSettings.Backend.CONTEXTUAL;
     }
 
+    /** Replies written by a model since startup. */
+    public int aiLines() {
+        return aiLines.get();
+    }
+
+    /** Replies that came from the built-in lines since startup. */
+    public int builtInLines() {
+        return builtInLines.get();
+    }
+
     /** Never completes exceptionally and always carries a line. */
     public CompletableFuture<Reply> generate(ChatRequest request) {
+        return route(request).thenApply(reply -> {
+            (reply.backend() == AiSettings.Backend.CONTEXTUAL ? builtInLines : aiLines).incrementAndGet();
+            return reply;
+        });
+    }
+
+    private CompletableFuture<Reply> route(ChatRequest request) {
         AiSettings s = settings;
         ContextualEngine engine = contextual;
         ContextualEngine.Intent intent = ContextualEngine.classify(request.message());
