@@ -140,7 +140,8 @@ public final class LocalBackend implements AutoCloseable {
                     return;
                 }
                 try {
-                    prepareNativeDirectory();
+                    Path natives = prepareNativeDirectory();
+                    preloadOpenMp(natives);
                     ModelParameters parameters = new ModelParameters()
                             .setModel(file.toAbsolutePath().toString())
                             .setThreads(s.threads())
@@ -159,8 +160,9 @@ public final class LocalBackend implements AutoCloseable {
                     set(State.READY, file.getFileName().toString());
                     logger.info("Local AI ready: " + file.getFileName() + " on " + s.threads() + " threads");
                 } catch (Throwable t) { // includes UnsatisfiedLinkError on unsupported platforms
-                    set(State.FAILED, "load failed: " + t.getMessage());
-                    logger.log(Level.WARNING, "Could not load the local AI model; using the contextual engine", t);
+                    set(State.FAILED, "load failed: " + explain(t));
+                    logger.log(Level.WARNING, "Could not load the local AI model (" + detail
+                            + "); using the contextual engine", t);
                 }
             });
         } catch (RejectedExecutionException e) {
@@ -172,7 +174,7 @@ public final class LocalBackend implements AutoCloseable {
      * A JVM refuses to load one native library path into two class loaders, so each plugin load
      * extracts into its own directory. Must run before the LlamaModel class is initialised.
      */
-    private void prepareNativeDirectory() throws IOException {
+    private Path prepareNativeDirectory() throws IOException {
         Path root = dataFolder.resolve("native");
         if (Files.isDirectory(root)) {
             try (Stream<Path> old = Files.walk(root)) {
@@ -181,6 +183,52 @@ public final class LocalBackend implements AutoCloseable {
         }
         Path own = Files.createDirectories(root.resolve(UUID.randomUUID().toString()));
         System.setProperty("de.kherud.llama.tmpdir", own.toAbsolutePath().toString());
+        return own;
+    }
+
+    /**
+     * llama.cpp needs libgomp.so.1, which many container images lack. A copy the admin put in lib/
+     * is loaded first; the dynamic linker then satisfies the dependency with it.
+     */
+    private void preloadOpenMp(Path natives) {
+        Path provided = dataFolder.resolve("lib").resolve("libgomp.so.1");
+        if (!Files.isRegularFile(provided)) return;
+        try {
+            // Load a per-run copy: one path cannot be loaded by two class loaders (/reload).
+            Path copy = Files.copy(provided, natives.resolve("libgomp.so.1"));
+            System.load(copy.toAbsolutePath().toString());
+            logger.info("Loaded libgomp.so.1 from " + provided);
+        } catch (IOException | UnsatisfiedLinkError e) {
+            logger.warning("Could not load " + provided + ": " + e.getMessage());
+        }
+    }
+
+    /**
+     * The llama loader reports any failure as "No native library found". Loading the library again
+     * by hand yields the linker's real reason. Only used after loading has already failed.
+     */
+    private String explain(Throwable failure) {
+        String arch = System.getProperty("os.arch").equals("amd64") ? "x86_64" : System.getProperty("os.arch");
+        String resource = "/de/kherud/llama/Linux/" + arch + "/libjllama.so";
+        if (failure instanceof UnsatisfiedLinkError && System.getProperty("os.name").equals("Linux")) {
+            try (var library = LocalBackend.class.getResourceAsStream(resource)) {
+                if (library != null) {
+                    Path probe = Files.createTempDirectory(Files.createDirectories(dataFolder.resolve("native")), "probe")
+                            .resolve("libjllama.so");
+                    Files.copy(library, probe);
+                    System.load(probe.toAbsolutePath().toString());
+                }
+            } catch (UnsatisfiedLinkError reason) {
+                String message = String.valueOf(reason.getMessage());
+                message = message.substring(message.indexOf(": ") + 2); // drop the long file path
+                return message.contains("libgomp")
+                        ? message + ". Put libgomp.so.1 in " + dataFolder.resolve("lib") + " and restart"
+                        : message;
+            } catch (IOException ignored) {
+                // keep the original message
+            }
+        }
+        return String.valueOf(failure.getMessage());
     }
 
     /** MemAvailable on Linux; -1 when unknown. */

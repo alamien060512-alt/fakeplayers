@@ -11,7 +11,7 @@ embedded GGUF model that runs inside the server JVM.
 | [PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.1 | Required. |
 | LuckPerms, PlaceholderAPI, Vault | Optional. |
 | About 1 GB spare RAM | Only for the local model. |
-| `libgomp` | Needed by llama.cpp on Linux; some minimal Docker images lack it (`apt install libgomp1`). |
+| `libgomp` | Needed by llama.cpp on Linux; many container images lack it. Install `libgomp1`, or put `libgomp.so.1` in `plugins/FakeTabPlayers/lib/` and restart. |
 
 ## Build
 
