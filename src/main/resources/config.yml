@@ -1,0 +1,95 @@
+# FakeTabPlayers configuration. Reload with /faketab reload.
+
+server:
+  name: "our server"     # given to the AI as context
+  gamemode: "survival smp"
+
+generator:
+  initial-count: 30      # profiles created on first start when players.yml is empty
+  default-theme: global  # global | pvp | casual
+  groups: [default, default, default, default, vip]  # weighted by repetition
+  ping-min: 25
+  ping-max: 140
+
+tab:
+  format: "<prefix><name><suffix>"
+  header: ""             # MiniMessage; empty leaves the header/footer untouched
+  footer: ""             # <online> = real + fake
+  sync-seconds: 5
+  ping-fluctuate-range: 12
+
+ranks:                   # used when LuckPerms is absent or has no prefix for the group
+  default: { prefix: "<gray>", suffix: "" }
+  vip: { prefix: "<green>[VIP] ", suffix: "" }
+  mvp: { prefix: "<aqua>[MVP] ", suffix: "" }
+
+server-list:
+  spoof-count: true
+  spoof-hover: true
+  max-hover-players: 12
+
+schedule:
+  enabled: true
+  timezone: ""           # empty = server timezone, otherwise e.g. "Europe/Berlin"
+  capacity: 0            # 100% of the percentages below; 0 = number of profiles
+  reroll-minutes: 10
+  join-delay-seconds: { min: 4, max: 25 }
+  session-minutes: { min: 15, max: 120 }
+  manual-hold-minutes: 60   # how long a manual connect/disconnect is respected
+  phases:
+    morning:   { start: 6,  min: 45, max: 60 }
+    afternoon: { start: 12, min: 65, max: 80 }
+    evening:   { start: 17, min: 85, max: 95 }
+    night:     { start: 23, min: 25, max: 35 }
+
+autoscale:
+  target: 0              # keep real + fake >= this; 0 = off
+  auto-generate: true    # create more profiles if the floor needs them
+
+chat:
+  enabled: true
+  join-quit-messages: true
+  format: "<prefix><name><suffix><gray>:</gray> <white><message></white>"
+  history-size: 8
+  reply-chance: 0.25          # question/greeting that names nobody
+  random-reply-chance: 0.04   # any other message
+  mention-reply-chance: 0.95
+  reply-cooldown-seconds: 6
+  ambient: { min-seconds: 45, max-seconds: 180 }   # only while a real player is online
+  welcome-wave: true
+  react-death-chance: 0.3
+  react-advancement-chance: 0.3
+  blocked-words: []           # AI output containing any of these is discarded
+
+simulation:
+  enabled: true
+  min-seconds: 180
+  max-seconds: 600
+
+economy:
+  starting-balance: { min: 150, max: 25000 }
+  # false: /pay to a fake player is refused and the sender keeps their money.
+  # true: the money is withdrawn from the real player (it leaves the economy).
+  pay-withdraws-money: false
+
+ai:
+  mode: AUTO               # AUTO | CLOUD | LOCAL | OFFLINE
+  cloud:
+    url: "https://api.openai.com/v1/chat/completions"   # any OpenAI-compatible endpoint
+    api-key: ""            # for Ollama use any value, e.g. "ollama"
+    model: "gpt-4o-mini"
+    timeout-seconds: 15
+  local:
+    model-file: "qwen2.5-0.5b-instruct-q4_k_m.gguf"
+    download-url: "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf"
+    auto-download: true
+    threads: 2
+    context-size: 512
+    max-tokens: 45
+    temperature: 0.7
+    timeout-seconds: 30
+    min-free-ram-mb: 768   # skip loading when the machine has less than this available
+
+skins:
+  # Used when a fake player's name has no Mojang account. Usernames or UUIDs.
+  fallback-pool: [Notch, jeb_, Dinnerbone, Grumm, MHF_Steve, MHF_Alex]

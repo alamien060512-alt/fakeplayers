@@ -1,0 +1,28 @@
+name: FakeTabPlayers
+version: '${version}'
+main: dev.faketab.FakeTabPlugin
+api-version: '26.3'
+folia-supported: true
+description: Packet-based fake players for the TAB list, server list and chat, with an embedded local AI.
+dependencies:
+  server:
+    packetevents:
+      load: BEFORE
+      required: true
+      join-classpath: true
+    LuckPerms:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    PlaceholderAPI:
+      load: BEFORE
+      required: false
+      join-classpath: true
+    Vault:
+      load: BEFORE
+      required: false
+      join-classpath: true
+permissions:
+  faketab.admin:
+    description: Full access to /faketab
+    default: op

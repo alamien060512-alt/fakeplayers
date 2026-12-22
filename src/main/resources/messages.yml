@@ -1,0 +1,77 @@
+# MiniMessage formats and the offline (contextual) chat brain.
+format:
+  join: "<yellow><name> joined the game</yellow>"
+  quit: "<yellow><name> left the game</yellow>"
+  dm-to: "<gray>[me -> <name>]</gray> <white><message></white>"
+  dm-from: "<gray>[<name> -> me]</gray> <white><message></white>"
+  death: "<white><message></white>"
+  advancement: "<white><name> has made the advancement <green>[<advancement>]</green></white>"
+  duel: "<gray>[Duels]</gray> <white><winner> defeated <loser> with <hearts> hearts left</white>"
+  pay: "<gray><from> paid <to> <green>$<amount></green></gray>"
+  pay-sent: "<green>You paid <name> $<amount>.</green>"
+  pay-refused: "<red><name> is not accepting payments.</red>"
+  pay-failed: "<red>Payment failed: not enough money or no economy.</red>"
+  balance: "<green>Balance of <name>: $<amount></green>"
+  tpa-sent: "<gold>Teleport request sent to <name>.</gold>"
+  tpa-denied: "<red><name> denied your teleport request.</red>"
+  seen: "<gold><name> has been <green>online</green> for <time>.</gold>"
+  whois: "<gold>Name:</gold> <white><name></white><newline><gold>Group:</gold> <white><group></white><newline><gold>Ping:</gold> <white><ping>ms</white>"
+
+deaths:
+  - "<player> fell from a high place"
+  - "<player> was slain by Zombie"
+  - "<player> was shot by Skeleton"
+  - "<player> was blown up by Creeper"
+  - "<player> tried to swim in lava"
+  - "<player> drowned"
+  - "<player> hit the ground too hard"
+  - "<player> was slain by <killer>"
+
+advancements:
+  - "Stone Age"
+  - "Acquire Hardware"
+  - "Isn't It Iron Pick"
+  - "Diamonds!"
+  - "We Need to Go Deeper"
+  - "Sweet Dreams"
+  - "The Parrots and the Bats"
+  - "Monster Hunter"
+
+chat:
+  # Sent whenever someone asks whether a player is a bot / AI / real.
+  honest-bot:
+    - "yeah im a server bot lol"
+    - "ngl im a bot not a real player"
+    - "yep bot here, still vibing tho"
+  greeting: ["hey <speaker>", "yo", "hii", "sup <speaker>", "heyy", "wsg"]
+  how-are-you: ["good hbu", "chillin ngl", "im good, just grinding", "tired but good lol"]
+  where: ["near spawn rn", "somewhere far out lol", "at my base", "idk like 2k blocks east"]
+  trade: ["what u selling", "depends on the price tbh", "i might, how much", "nah im broke rn"]
+  help: ["whats up", "sec what do u need", "i can try ig", "idk tbh ask in a bit"]
+  thanks: ["np", "all good", "ofc", "no worries bro"]
+  bye: ["cya", "bye <speaker>", "gn", "later bro"]
+  lag: ["not lagging for me", "bit of lag yeah", "might be ur wifi ngl"]
+  gg: ["gg", "ggs", "ggwp", "gg bro"]
+  welcome: ["welcome <speaker>", "welcome!", "hey <speaker> welcome", "wb... wait ur new, welcome", "yo welcome to the server"]
+  hype: ["W", "LETS GOOO", "no way", "sheesh", "W <speaker>", "thats huge"]
+  f: ["F", "f", "rip", "F in chat", "unlucky bro"]
+  general: ["fr", "lol", "true", "idk tbh", "real", "ngl same", "wait what", "nah lol", "mhm"]
+  ambient:
+    - "anyone got spare food"
+    - "this server is pretty chill ngl"
+    - "what is everyone building"
+    - "just found a village lol"
+    - "brb getting a drink"
+    - "i need more iron so bad"
+    - "the nether is scary today"
+    - "who wants to trade"
+    - "my base looks so bad rn"
+    - "almost died to a creeper"
+  persona:
+    miner: ["found diamonds lets go", "strip mining again", "my pick is about to break", "this cave goes so deep"]
+    builder: ["need more oak for my build", "my roof looks weird ngl", "anyone got spare glass", "finally finished the walls"]
+    pvper: ["anyone wanna 1v1", "need better armor first", "that fight was close", "practicing my combos"]
+    farmer: ["my wheat is finally ready", "need more bone meal", "the sheep escaped again", "auto farm is working"]
+    trader: ["selling iron cheap", "buying emeralds", "that price is crazy", "villager trades are op"]
+    explorer: ["found a ruined portal", "i got so lost lol", "there is a huge mountain out here", "anyone got a map"]
+    casual: ["just chilling", "what do i even do today", "fishing is so relaxing", "lol my dog is following me"]
