@@ -3,6 +3,7 @@ package dev.faketab.ai;
 import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -82,17 +83,20 @@ public final class AiService implements AutoCloseable {
         if (backend == AiSettings.Backend.CONTEXTUAL) {
             return CompletableFuture.completedFuture(fallback(engine, intent, request));
         }
-        // About three characters per token, leaving room for the system prompt and reply.
-        int historyChars = backend == AiSettings.Backend.LOCAL
-                ? Math.max(0, (s.contextSize() - s.maxTokens() - 200) * 3 - 200)
-                : 1200;
-        PromptBuilder.Prompt prompt = PromptBuilder.build(request, historyChars);
         CompletableFuture<String> raw = backend == AiSettings.Backend.CLOUD
-                ? cloud.complete(s, prompt)
-                : local.complete(s, prompt);
+                ? cloud.complete(s, PromptBuilder.build(request, 1200))
+                : local.complete(s, localPrompts(request));
         return raw.handle((text, error) -> OutputSanitizer.clean(text, request.botName(), s.blockedWords())
                 .map(clean -> new Reply(clean, backend))
                 .orElseGet(() -> fallback(engine, intent, request)));
+    }
+
+    /** Less and less context, since token counts are only known once the model sees the text. */
+    private static List<PromptBuilder.Prompt> localPrompts(ChatRequest r) {
+        ChatRequest bare = new ChatRequest(r.botName(), r.persona(), r.mood(), r.speaker(), r.message(),
+                List.of(), List.of(), r.serverName(), r.gamemode(), r.direct());
+        return List.of(PromptBuilder.build(r, 500), PromptBuilder.build(r, 250), PromptBuilder.build(r, 100),
+                PromptBuilder.build(bare, 0));
     }
 
     private static Reply fallback(ContextualEngine engine, ContextualEngine.Intent intent, ChatRequest r) {

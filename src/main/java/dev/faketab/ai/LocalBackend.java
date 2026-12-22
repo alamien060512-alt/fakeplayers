@@ -40,6 +40,7 @@ public final class LocalBackend implements AutoCloseable {
     private volatile AiSettings settings;
     private Thread downloadThread;
     private LlamaModel model; // inference thread only
+    private long lastWarning; // inference thread only
 
     public LocalBackend(Path dataFolder, HttpClient http, Logger logger) {
         this.dataFolder = dataFolder;
@@ -193,8 +194,12 @@ public final class LocalBackend implements AutoCloseable {
         return -1;
     }
 
-    /** Completes with null when the model is not ready, the queue is full, or generation fails. */
-    public CompletableFuture<String> complete(AiSettings s, PromptBuilder.Prompt prompt) {
+    /**
+     * Completes with null when the model is not ready, the queue is full, or generation fails.
+     *
+     * @param prompts the same request from most to least detailed; the first that fits is used
+     */
+    public CompletableFuture<String> complete(AiSettings s, List<PromptBuilder.Prompt> prompts) {
         CompletableFuture<String> future = new CompletableFuture<>();
         if (!ready() || closing) {
             future.complete(null);
@@ -203,9 +208,9 @@ public final class LocalBackend implements AutoCloseable {
         try {
             inference.execute(() -> {
                 try {
-                    future.complete(generate(s, prompt));
+                    future.complete(generate(s, prompts));
                 } catch (Throwable t) {
-                    logger.log(Level.FINE, "Local inference failed", t);
+                    warn("Local AI could not answer, using a built-in line: " + t);
                     future.complete(null);
                 }
             });
@@ -227,13 +232,32 @@ public final class LocalBackend implements AutoCloseable {
                 new Pair<>("user", user));
     }
 
-    private String generate(AiSettings s, PromptBuilder.Prompt prompt) {
+    /** The templated text of the first prompt that leaves room for the reply, or null. */
+    private String fitting(AiSettings s, List<PromptBuilder.Prompt> prompts) {
+        for (PromptBuilder.Prompt prompt : prompts) {
+            // applyTemplate uses the chat template stored in the GGUF, so Qwen and Llama both work.
+            String text = model.applyTemplate(new InferenceParameters("")
+                    .setMessages(prompt.system(), examplesThen(prompt.user())));
+            if (model.encode(text).length + s.maxTokens() < s.contextSize()) return text;
+        }
+        return null;
+    }
+
+    private void warn(String text) {
+        long now = System.currentTimeMillis();
+        if (now - lastWarning > 60_000) { // don't flood the console
+            lastWarning = now;
+            logger.warning(text);
+        }
+    }
+
+    private String generate(AiSettings s, List<PromptBuilder.Prompt> prompts) {
         if (model == null || closing) return null;
-        // applyTemplate uses the chat template stored in the GGUF, so Qwen and Llama both work.
-        InferenceParameters template = new InferenceParameters("")
-                .setMessages(prompt.system(), examplesThen(prompt.user()));
-        String text = model.applyTemplate(template);
-        if (model.encode(text).length + s.maxTokens() >= s.contextSize()) return null;
+        String text = fitting(s, prompts);
+        if (text == null) {
+            warn("Local AI prompt does not fit; raise ai.local.context-size (now " + s.contextSize() + ")");
+            return null;
+        }
 
         InferenceParameters parameters = new InferenceParameters(text)
                 .setNPredict(s.maxTokens())
